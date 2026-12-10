@@ -1,3 +1,6 @@
 [submodule "lib/libflags"]
 	path = lib/libflags
 	url = https://github.com/tuteuwu/Libflags.git
+[submodule "lib/forgeflags"]
+	path = lib/forgeflags
+	url = https://github.com/tuteuwu/forgeflags.git

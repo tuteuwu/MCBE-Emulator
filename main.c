@@ -6,31 +6,47 @@
 #include "utils.c"
 #include "Emulator/memEmu.h"
 #include "Emulator/cpuEmu.h"
-#include "lib/libflags/libflags.h"
+#include "lib/forgeflags/forgeFlags.h"
 #include "Compiler/compiler.h"
 
 void runtimeLogs(uint8_t pc, uint8_t ir, uint8_t Ac);
 void compileError(CompileError error, int line, char codeLine[16]);
 void preview();
 
-FLAGS flags;
 MCBE_FILE mcbeFile;
+
+FLAG f_long;
+FLAG f_verbose;
+
+FLAGS_LIST f_list = {0};
+
+void initFlags()
+{
+	startFlag(&f_long, 'l', "long", false, false);
+	startFlag(&f_verbose, 'v', "verbose", false, false);
+
+	addFlagToList(&f_list, &f_long);
+	addFlagToList(&f_list, &f_verbose);
+}
+
 
 int main(int argc, char *argv[]) {
   
   if(argc < 2) return 1;
 
-  
-  flags = CreateFlags(2);
-  flags.flags[0] = 'v';
-  flags.flags[1] = 'l';
+  initFlags();
+	ERROR_OUT f_err = {0};
+	argv = analizeArgs(argv, argc, &f_list, &argc, &f_err);
 
-  int flagsParseStatus = FlagParse(&flags, &argc, argv);
+  if(f_err.errorType != NO_ERROR)
+	{
+		char* errorText = "Unknown flag";
+		if(f_err.errorType == NO_ARGUMENT) errorText = "No argument";
 
-  if(flagsParseStatus != 0) {
-    printf("Not valid flags\n");
-    return 1;
-  }
+		printf("Error at: %s.\n %s\n", f_err.tokenValue, errorText);
+		free(argv);
+		return 1;
+	}
 
   FILE *file = fopen(argv[1], "r");
   
@@ -58,7 +74,7 @@ int main(int argc, char *argv[]) {
   InitMemory(&mem);
   
   // Print Preview
-  if(flags.enabledFlags[0]) preview();
+  if(f_verbose.enabled) preview();
 
   // Start CPU 
   StartCPU(&runtimeLogs);
@@ -67,7 +83,7 @@ int main(int argc, char *argv[]) {
 }
 
 void runtimeLogs(uint8_t pc, uint8_t ir, uint8_t Ac){
-  if (flags.enabledFlags[1]) {
+  if (f_long.enabled) {
     Decoded d = Mnemonic_Decode(ir);
     if(d.mnemonic != NULL) {
       printf("\t\t│ PC: %02d, IR: 0x%02x - 0b%s, Accummulator: %d\n\
